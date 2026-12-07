@@ -1,0 +1,14 @@
+{
+  "name": "rangamati-risk-alert",
+  "version": "1.0.0",
+  "description": "Risk zone information sharing app for Rangamati Hill Tracts (login + database)",
+  "private": true,
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.11.3"
+  }
+}

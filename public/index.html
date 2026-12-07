@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rangamati Risk Alert</title>
+<style>
+  :root {
+    --bg: #e8efec;
+    --surface: #ffffff;
+    --ink: #17302b;
+    --muted: #5b716b;
+    --line: #cddad5;
+    --primary: #0e4d45;
+    --primary-ink: #ffffff;
+    --low: #3b8c58;
+    --medium: #c98a00;
+    --high: #c4312a;
+    --danger-bg: #fbe9e7;
+    --focus: #1a73e8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1c19;
+      --surface: #172925;
+      --ink: #e3eeea;
+      --muted: #98b0a9;
+      --line: #28403a;
+      --primary: #5ec4b0;
+      --primary-ink: #08231e;
+      --low: #5fbf7f;
+      --medium: #e2a928;
+      --high: #ee6a62;
+      --danger-bg: #3a1f1d;
+      --focus: #8ab4f8;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 16px; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", "Noto Sans Bengali", "Noto Sans", system-ui, -apple-system, Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  h1, h2, h3 { margin: 0; line-height: 1.2; }
+  h1 { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.01em; }
+  h2 { font-size: 1.2rem; font-weight: 700; }
+  p { margin: 0; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 16px; }
+  .hidden { display: none !important; }
+
+  /* ---------- Auth screen ---------- */
+  .auth { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+  .auth-card { width: 100%; max-width: 420px; }
+  .brand { margin-bottom: 20px; }
+  .brand p { color: var(--muted); margin-top: 6px; }
+  .panel {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 10px; padding: 20px;
+  }
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .tab {
+    background: none; border: 0; padding: 10px 14px; font: inherit; font-weight: 600;
+    color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px;
+  }
+  .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--primary); }
+
+  label { display: block; font-weight: 600; font-size: .9rem; margin: 12px 0 4px; }
+  input, select, textarea {
+    width: 100%; padding: 10px 12px; font: inherit; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  }
+  textarea { min-height: 84px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .hint { font-size: .82rem; color: var(--muted); margin-top: 4px; }
+
+  button.btn {
+    font: inherit; font-weight: 700; padding: 10px 16px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--primary); background: var(--primary); color: var(--primary-ink);
+  }
+  button.btn.secondary { background: transparent; color: var(--ink); border-color: var(--line); }
+  button.btn.small { padding: 6px 10px; font-size: .85rem; }
+  button.btn:disabled { opacity: .6; cursor: wait; }
+  .actions { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .actions .btn.full { width: 100%; }
+
+  .msg { margin-top: 14px; padding: 10px 12px; border-radius: 6px; font-size: .92rem; }
+  .msg.error { background: var(--danger-bg); color: var(--high); border: 1px solid var(--high); }
+  .msg.ok { border: 1px solid var(--low); color: var(--low); }
+
+  /* ---------- App shell ---------- */
+  header.bar { background: var(--primary); color: var(--primary-ink); }
+  header.bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
+  header.bar h1 { font-size: 1.25rem; }
+  .who { display: flex; align-items: center; gap: 12px; font-size: .92rem; }
+  header.bar .btn.secondary { color: var(--primary-ink); border-color: currentColor; }
+
+  nav.main { background: var(--surface); border-bottom: 1px solid var(--line); }
+  nav.main .wrap { display: flex; gap: 4px; overflow-x: auto; }
+
+  main { padding: 20px 0 48px; }
+  .stack > * + * { margin-top: 14px; }
+
+  /* ---------- Zone cards: the left edge marks severity ---------- */
+  .zone {
+    background: var(--surface); border: 1px solid var(--line);
+    border-left: 8px solid var(--sev, var(--line));
+    border-radius: 8px; padding: 14px 16px;
+  }
+  .zone.sev-low { --sev: var(--low); }
+  .zone.sev-medium { --sev: var(--medium); }
+  .zone.sev-high { --sev: var(--high); }
+  .zone-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+  .zone-title { font-weight: 700; font-size: 1.05rem; }
+  .sev-label { font-weight: 700; color: var(--sev); }
+  .meta { color: var(--muted); font-size: .86rem; margin-top: 4px; }
+  .zone .desc { margin-top: 8px; }
+  .zone-actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .zone-actions select { width: auto; padding: 6px 8px; font-size: .85rem; }
+
+  .empty { text-align: center; padding: 36px 16px; color: var(--muted); }
+  .empty strong { display: block; color: var(--ink); font-size: 1.05rem; margin-bottom: 4px; }
+
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg button { background: var(--surface); border: 0; padding: 6px 12px; font: inherit; font-size: .88rem; cursor: pointer; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); }
+
+  .hist { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
+  .hist .when { color: var(--muted); font-size: .84rem; }
+
+  @media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- ============ Login / Register ============ -->
+<section id="authView" class="auth hidden">
+  <div class="auth-card">
+    <div class="brand">
+      <h1>Rangamati Risk Alert</h1>
+      <p>Report landslide, flood and other risks in the hill tracts, and see what neighbors have reported.</p>
+    </div>
+    <div class="panel">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tabLogin" aria-selected="true">Log in</button>
+        <button class="tab" role="tab" id="tabRegister" aria-selected="false">Create account</button>
+      </div>
+
+      <form id="authForm" novalidate>
+        <div id="nameField" class="hidden">
+          <label for="name">Full name</label>
+          <input id="name" autocomplete="name">
+        </div>
+        <label for="phone">Mobile number</label>
+        <input id="phone" inputmode="tel" autocomplete="tel" placeholder="01712345678">
+        <div id="areaField" class="hidden">
+          <label for="regArea">Your area</label>
+          <input id="regArea" placeholder="e.g. Reserve Bazar, Rangamati Sadar">
+          <p class="hint">Used later to send you alerts for your area.</p>
+        </div>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password">
+        <div id="authMsg" class="msg error hidden" role="alert"></div>
+        <div class="actions"><button class="btn full" id="authSubmit" type="submit">Log in</button></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Main app ============ -->
+<section id="appView" class="hidden">
+  <header class="bar">
+    <div class="wrap">
+      <h1>Rangamati Risk Alert</h1>
+      <div class="who">
+        <span id="whoName"></span>
+        <button class="btn secondary small" id="logoutBtn">Log out</button>
+      </div>
+    </div>
+  </header>
+  <nav class="main">
+    <div class="wrap" role="tablist">
+      <button class="tab" role="tab" data-view="zones" aria-selected="true">Risk zones</button>
+      <button class="tab" role="tab" data-view="report" aria-selected="false">Report a risk</button>
+      <button class="tab" role="tab" data-view="history" aria-selected="false">History</button>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <!-- Zones -->
+    <div id="view-zones">
+      <div class="toolbar">
+        <h2>Risk zones</h2>
+        <div class="seg" role="group" aria-label="Filter by status">
+          <button data-status="active" aria-pressed="true">Active</button>
+          <button data-status="resolved" aria-pressed="false">Resolved</button>
+        </div>
+      </div>
+      <div id="zoneList" class="stack"></div>
+    </div>
+
+    <!-- Report -->
+    <div id="view-report" class="hidden">
+      <h2 style="margin-bottom:14px">Report a risk</h2>
+      <form id="reportForm" class="panel" novalidate>
+        <div class="row">
+          <div>
+            <label for="rType">Risk type</label>
+            <select id="rType">
+              <option value="landslide">Landslide</option>
+              <option value="flood">Flood</option>
+              <option value="road_collapse">Road collapse</option>
+              <option value="storm">Storm</option>
+              <option value="fire">Fire</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label for="rSeverity">Severity</label>
+            <select id="rSeverity">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+        <label for="rArea">Area name</label>
+        <input id="rArea" placeholder="e.g. Tabalchari, Rangamati Sadar">
+        <div class="row">
+          <div><label for="rLat">Latitude (optional)</label><input id="rLat" inputmode="decimal"></div>
+          <div><label for="rLng">Longitude (optional)</label><input id="rLng" inputmode="decimal"></div>
+        </div>
+        <div class="actions" style="margin-top:8px">
+          <button type="button" class="btn secondary small" id="geoBtn">Use my location</button>
+        </div>
+        <label for="rRadius">Affected radius (meters)</label>
+        <input id="rRadius" inputmode="numeric" value="500">
+        <label for="rDesc">What is happening?</label>
+        <textarea id="rDesc" placeholder="Describe the risk so people know what to avoid."></textarea>
+        <div id="reportMsg" class="msg hidden" role="alert"></div>
+        <div class="actions"><button class="btn" id="reportSubmit" type="submit">Submit report</button></div>
+      </form>
+    </div>
+
+    <!-- History -->
+    <div id="view-history" class="hidden">
+      <h2 style="margin-bottom:14px">History</h2>
+      <div id="historyList" class="stack"></div>
+    </div>
+  </main>
+</section>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let currentUser = null;
+  let zoneStatus = 'active';
+  let authMode = 'login';
+
+  const TYPE_LABEL = {
+    landslide: 'Landslide', flood: 'Flood', road_collapse: 'Road collapse',
+    storm: 'Storm', fire: 'Fire', other: 'Other'
+  };
+  const SEV_LABEL = { low: 'Low', medium: 'Medium', high: 'High' };
+
+  /* ---------- helpers ---------- */
+  async function api(path, options = {}) {
+    const res = await fetch(path, {
+      method: options.method || 'GET',
+      headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
+      body: options.body ? JSON.stringify(options.body) : undefined,
+      credentials: 'same-origin'
+    });
+    let data = {};
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) {
+      const err = new Error(data.error || 'Something went wrong. Try again.');
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  // Build DOM safely (never inserts user text as HTML)
+  function el(tag, props, ...children) {
+    const node = document.createElement(tag);
+    Object.entries(props || {}).forEach(([k, v]) => {
+      if (k === 'class') node.className = v;
+      else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+      else node.setAttribute(k, v);
+    });
+    children.flat().forEach((c) => {
+      if (c == null) return;
+      node.append(c.nodeType ? c : document.createTextNode(String(c)));
+    });
+    return node;
+  }
+
+  function fmtDate(iso) {
+    return new Date(iso).toLocaleString('en-GB', {
+      day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+  }
+
+  function showMsg(node, text, kind) {
+    node.textContent = text;
+    node.className = 'msg ' + kind;
+  }
+  function hideMsg(node) { node.className = 'msg hidden'; node.textContent = ''; }
+
+  /* ---------- auth ---------- */
+  function setAuthMode(mode) {
+    authMode = mode;
+    const reg = mode === 'register';
+    $('tabLogin').setAttribute('aria-selected', String(!reg));
+    $('tabRegister').setAttribute('aria-selected', String(reg));
+    $('nameField').classList.toggle('hidden', !reg);
+    $('areaField').classList.toggle('hidden', !reg);
+    $('authSubmit').textContent = reg ? 'Create account' : 'Log in';
+    $('password').autocomplete = reg ? 'new-password' : 'current-password';
+    hideMsg($('authMsg'));
+  }
+  $('tabLogin').addEventListener('click', () => setAuthMode('login'));
+  $('tabRegister').addEventListener('click', () => setAuthMode('register'));
+
+  $('authForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideMsg($('authMsg'));
+    const btn = $('authSubmit');
+    btn.disabled = true;
+    try {
+      const body = { phone: $('phone').value, password: $('password').value };
+      if (authMode === 'register') {
+        body.name = $('name').value;
+        body.area = $('regArea').value;
+      }
+      const data = await api('/api/auth/' + authMode, { method: 'POST', body });
+      $('password').value = '';
+      enterApp(data.user);
+    } catch (err) {
+      showMsg($('authMsg'), err.message, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('logoutBtn').addEventListener('click', async () => {
+    try { await api('/api/auth/logout', { method: 'POST' }); } catch (e) {}
+    currentUser = null;
+    showAuth();
+  });
+
+  function showAuth() {
+    $('appView').classList.add('hidden');
+    $('authView').classList.remove('hidden');
+    setAuthMode('login');
+  }
+
+  function enterApp(user) {
+    currentUser = user;
+    $('whoName').textContent = user.name;
+    $('authView').classList.add('hidden');
+    $('appView').classList.remove('hidden');
+    switchView('zones');
+  }
+
+  /* ---------- navigation ---------- */
+  function switchView(view) {
+    document.querySelectorAll('nav.main .tab').forEach((t) =>
+      t.setAttribute('aria-selected', String(t.dataset.view === view)));
+    ['zones', 'report', 'history'].forEach((v) =>
+      $('view-' + v).classList.toggle('hidden', v !== view));
+    if (view === 'zones') loadZones();
+    if (view === 'history') loadHistory();
+  }
+  document.querySelectorAll('nav.main .tab').forEach((t) =>
+    t.addEventListener('click', () => switchView(t.dataset.view)));
+
+  /* ---------- zones ---------- */
+  document.querySelectorAll('.seg button').forEach((b) =>
+    b.addEventListener('click', () => {
+      zoneStatus = b.dataset.status;
+      document.querySelectorAll('.seg button').forEach((x) =>
+        x.setAttribute('aria-pressed', String(x === b)));
+      loadZones();
+    }));
+
+  async function loadZones() {
+    const list = $('zoneList');
+    list.replaceChildren(el('p', { class: 'empty' }, 'Loading…'));
+    try {
+      const { zones } = await api('/api/risk-zones?status=' + zoneStatus);
+      if (!zones.length) {
+        list.replaceChildren(el('div', { class: 'empty' },
+          el('strong', {}, zoneStatus === 'active' ? 'No active risk zones' : 'No resolved zones yet'),
+          zoneStatus === 'active' ? 'Seen something dangerous? Use “Report a risk” to warn others.' : ''));
+        return;
+      }
+      list.replaceChildren(...zones.map(zoneCard));
+    } catch (err) {
+      if (err.status === 401) return showAuth();
+      list.replaceChildren(el('div', { class: 'msg error' }, err.message));
+    }
+  }
+
+  function zoneCard(z) {
+    const canEdit = currentUser && (z.reporter_id === currentUser.id || currentUser.role === 'admin');
+    const place = z.lat != null && z.lng != null ? ` · ${Number(z.lat).toFixed(4)}, ${Number(z.lng).toFixed(4)}` : '';
+    const card = el('article', { class: 'zone sev-' + z.severity },
+      el('div', { class: 'zone-top' },
+        el('span', { class: 'zone-title' }, `${TYPE_LABEL[z.type] || z.type} — ${z.area}`),
+        el('span', { class: 'sev-label' }, SEV_LABEL[z.severity] + ' risk')),
+      el('p', { class: 'meta' }, `Reported by ${z.reporter_name} on ${fmtDate(z.created_at)} · radius ${z.radius_m} m${place}`),
+      z.description ? el('p', { class: 'desc' }, z.description) : null);
+
+    if (canEdit) {
+      const sel = el('select', { 'aria-label': 'Change severity' },
+        ...['low', 'medium', 'high'].map((s) => {
+          const o = el('option', { value: s }, SEV_LABEL[s]);
+          if (s === z.severity) o.selected = true;
+          return o;
+        }));
+      sel.addEventListener('change', () => updateZone(z.id, { severity: sel.value }));
+      const toggle = el('button', { class: 'btn secondary small', type: 'button' },
+        z.status === 'active' ? 'Mark as resolved' : 'Reopen');
+      toggle.addEventListener('click', () =>
+        updateZone(z.id, { status: z.status === 'active' ? 'resolved' : 'active' }));
+      card.append(el('div', { class: 'zone-actions' }, sel, toggle));
+    }
+    return card;
+  }
+
+  async function updateZone(id, changes) {
+    try {
+      await api('/api/risk-zones/' + id, { method: 'PUT', body: changes });
+      loadZones();
+    } catch (err) {
+      alert(err.message);
+      loadZones();
+    }
+  }
+
+  /* ---------- report ---------- */
+  $('geoBtn').addEventListener('click', () => {
+    if (!navigator.geolocation) return showMsg($('reportMsg'), 'This browser cannot share your location. Enter it manually.', 'error');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        $('rLat').value = pos.coords.latitude.toFixed(6);
+        $('rLng').value = pos.coords.longitude.toFixed(6);
+        hideMsg($('reportMsg'));
+      },
+      () => showMsg($('reportMsg'), 'Location permission was denied. Enter the coordinates manually.', 'error'),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  });
+
+  $('reportForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideMsg($('reportMsg'));
+    const btn = $('reportSubmit');
+    btn.disabled = true;
+    try {
+      await api('/api/risk-zones', {
+        method: 'POST',
+        body: {
+          type: $('rType').value, severity: $('rSeverity').value, area: $('rArea').value,
+          lat: $('rLat').value, lng: $('rLng').value, radius_m: $('rRadius').value,
+          description: $('rDesc').value
+        }
+      });
+      $('reportForm').reset();
+      $('rRadius').value = 500;
+      $('rSeverity').value = 'medium';
+      zoneStatus = 'active';
+      document.querySelectorAll('.seg button').forEach((x) =>
+        x.setAttribute('aria-pressed', String(x.dataset.status === 'active')));
+      switchView('zones');
+    } catch (err) {
+      if (err.status === 401) return showAuth();
+      showMsg($('reportMsg'), err.message, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  /* ---------- history ---------- */
+  const ACTION_LABEL = {
+    created: 'Reported', updated: 'Updated', resolved: 'Marked as resolved', reopened: 'Reopened'
+  };
+
+  async function loadHistory() {
+    const list = $('historyList');
+    list.replaceChildren(el('p', { class: 'empty' }, 'Loading…'));
+    try {
+      const { history } = await api('/api/history');
+      if (!history.length) {
+        list.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'No history yet'), 'Changes to risk zones will show up here.'));
+        return;
+      }
+      list.replaceChildren(...history.map((h) => {
+        let detail = '';
+        if (h.old_severity && h.new_severity && h.old_severity !== h.new_severity)
+          detail = ` Severity ${SEV_LABEL[h.old_severity]} → ${SEV_LABEL[h.new_severity]}.`;
+        return el('div', { class: 'hist' },
+          el('div', {}, `${ACTION_LABEL[h.action] || h.action}: ${TYPE_LABEL[h.type] || h.type} — ${h.area}.${detail}`),
+          h.note ? el('div', {}, h.note) : null,
+          el('div', { class: 'when' }, `${h.changed_by_name} · ${fmtDate(h.changed_at)}`));
+      }));
+    } catch (err) {
+      if (err.status === 401) return showAuth();
+      list.replaceChildren(el('div', { class: 'msg error' }, err.message));
+    }
+  }
+
+  /* ---------- start ---------- */
+  (async function init() {
+    try {
+      const { user } = await api('/api/auth/me');
+      if (user) enterApp(user); else showAuth();
+    } catch (e) {
+      showAuth();
+    }
+  })();
+})();
+</script>
+</body>
+</html>
