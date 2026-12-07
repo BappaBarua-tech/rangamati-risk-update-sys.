@@ -1,4 +1,7 @@
-# Rangamati Risk Alert
+NOTE::  
+
+[   solving the problem faced in vercel app where previously default branch was main but the source code in the master branch 
+# Rangamati Risk Alert    ]
 
 Risk zone reporting app for the Rangamati hill tracts.
 Stack: static HTML frontend + Vercel serverless API (Node.js) + PostgreSQL. Login uses phone number + password (bcrypt) with a JWT in an HttpOnly cookie.
